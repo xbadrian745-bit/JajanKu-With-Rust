@@ -16,12 +16,23 @@ fn find<'a>(orders: &'a mut [Order], id: &str) -> &'a mut Order {
 fn replay_matches_js_oracle() {
     let g = golden();
     let js_orders = g["orders"].as_array().expect("orders");
-    let date_key = js_orders[0]["dateKey"].as_str().expect("dateKey").to_string();
-    let time = js_orders[0]["createdAt"].as_str().expect("createdAt").to_string();
+    let date_key = js_orders[0]["dateKey"]
+        .as_str()
+        .expect("dateKey")
+        .to_string();
+    let time = js_orders[0]["createdAt"]
+        .as_str()
+        .expect("createdAt")
+        .to_string();
 
     let mut menus = seed_menus();
     let mut orders: Vec<Order> = vec![];
-    for (i, sc) in g["scenarios"].as_array().expect("scenarios").iter().enumerate() {
+    for (i, sc) in g["scenarios"]
+        .as_array()
+        .expect("scenarios")
+        .iter()
+        .enumerate()
+    {
         let req = NewOrder {
             buyer_name: sc["buyerName"].as_str().unwrap_or_default().into(),
             pickup_time: sc["pickupTime"].as_str().unwrap_or_default().into(),
@@ -40,7 +51,16 @@ fn replay_matches_js_oracle() {
                 })
                 .collect(),
         };
-        let o = build_order(&menus, &req, i as u64 + 1, &Stamp { time: time.clone(), date_key: date_key.clone() }).expect("checkout");
+        let o = build_order(
+            &menus,
+            &req,
+            i as u64 + 1,
+            &Stamp {
+                time: time.clone(),
+                date_key: date_key.clone(),
+            },
+        )
+        .expect("checkout");
         orders.insert(0, o);
     }
 
@@ -51,7 +71,16 @@ fn replay_matches_js_oracle() {
     set_status(find(&mut orders, "CGO-2"), "Dibatalkan").expect("seller cancel");
     confirm_refund(find(&mut orders, "CGO-2")).expect("refund");
     let idx = orders.iter().position(|o| o.id == "CGO-1").expect("CGO-1");
-    add_review(&mut menus, &mut orders[idx], 0, 4, " mantap ", "rev-x".into(), &date_key).expect("review");
+    add_review(
+        &mut menus,
+        &mut orders[idx],
+        0,
+        4,
+        " mantap ",
+        "rev-x".into(),
+        &date_key,
+    )
+    .expect("review");
 
     // Bandingkan JSON pesanan, abaikan urutan kunci.
     let rust_orders = serde_json::to_value(&orders).expect("serialize");
@@ -71,10 +100,38 @@ fn replay_matches_js_oracle() {
 
     // Laporan: angka sama dengan teks kartu statistik yang tampil di JS.
     let r = report(&orders, &date_key);
-    let stats = g["stats"].as_str().expect("stats").split_whitespace().collect::<Vec<_>>().join(" ");
-    assert!(stats.contains(&format!("{} {} pesanan", rupiah(r.paid_total), r.paid_count)), "dibayar: {stats}");
-    assert!(stats.contains(&format!("{} {} pesanan tunai", rupiah(r.unpaid_total), r.unpaid_count)), "belum dibayar");
-    assert!(stats.contains(&format!("{} pesanan {} menunggu konfirmasi", r.active, r.waiting)), "diproses");
+    let stats = g["stats"]
+        .as_str()
+        .expect("stats")
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(
+        stats.contains(&format!(
+            "{} {} pesanan",
+            rupiah(r.paid_total),
+            r.paid_count
+        )),
+        "dibayar: {stats}"
+    );
+    assert!(
+        stats.contains(&format!(
+            "{} {} pesanan tunai",
+            rupiah(r.unpaid_total),
+            r.unpaid_count
+        )),
+        "belum dibayar"
+    );
+    assert!(
+        stats.contains(&format!(
+            "{} pesanan {} menunggu konfirmasi",
+            r.active, r.waiting
+        )),
+        "diproses"
+    );
     let best = r.best.expect("terlaris");
-    assert!(stats.contains(&format!("{} {} porsi dipesan", best.name, best.qty)), "terlaris");
+    assert!(
+        stats.contains(&format!("{} {} porsi dipesan", best.name, best.qty)),
+        "terlaris"
+    );
 }

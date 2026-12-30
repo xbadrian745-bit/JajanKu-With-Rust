@@ -35,17 +35,31 @@ impl From<serde_json::Error> for ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, body) = match self {
-            Self::Domain(DomainError::Invalid(m)) | Self::BadRequest(m) => (StatusCode::BAD_REQUEST, json!({ "error": m })),
-            Self::Domain(DomainError::NotFound(m)) | Self::NotFound(m) => (StatusCode::NOT_FOUND, json!({ "error": m })),
-            Self::Domain(DomainError::Conflict(m)) => (StatusCode::CONFLICT, json!({ "error": m })),
-            Self::Domain(DomainError::CartIssues(issues)) => {
-                (StatusCode::CONFLICT, json!({ "error": "Periksa keranjang sebelum melanjutkan.", "issues": issues }))
+            Self::Domain(DomainError::Invalid(m)) | Self::BadRequest(m) => {
+                (StatusCode::BAD_REQUEST, json!({ "error": m }))
             }
-            Self::Unauthorized => (StatusCode::UNAUTHORIZED, json!({ "error": "Masuk sebagai penjual dulu." })),
-            Self::TooManyAttempts => (StatusCode::TOO_MANY_REQUESTS, json!({ "error": "Terlalu banyak percobaan. Coba lagi sebentar." })),
+            Self::Domain(DomainError::NotFound(m)) | Self::NotFound(m) => {
+                (StatusCode::NOT_FOUND, json!({ "error": m }))
+            }
+            Self::Domain(DomainError::Conflict(m)) => (StatusCode::CONFLICT, json!({ "error": m })),
+            Self::Domain(DomainError::CartIssues(issues)) => (
+                StatusCode::CONFLICT,
+                json!({ "error": "Periksa keranjang sebelum melanjutkan.", "issues": issues }),
+            ),
+            Self::Unauthorized => (
+                StatusCode::UNAUTHORIZED,
+                json!({ "error": "Masuk sebagai penjual dulu." }),
+            ),
+            Self::TooManyAttempts => (
+                StatusCode::TOO_MANY_REQUESTS,
+                json!({ "error": "Terlalu banyak percobaan. Coba lagi sebentar." }),
+            ),
             Self::Internal(detail) => {
                 eprintln!("kesalahan server: {detail}");
-                (StatusCode::INTERNAL_SERVER_ERROR, json!({ "error": "Terjadi kesalahan di server." }))
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    json!({ "error": "Terjadi kesalahan di server." }),
+                )
             }
         };
         (status, Json(body)).into_response()

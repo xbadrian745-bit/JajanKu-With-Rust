@@ -13,17 +13,23 @@ async fn run() -> Result<(), String> {
     if password.as_deref().is_some_and(|p| p.len() < 8) {
         return Err("JAJANKU_SELLER_PASSWORD minimal 8 karakter.".into());
     }
-    if let Some(generated) = ensure_seller(&store, &user, password.as_deref()).map_err(|e| format!("{e:?}"))? {
+    if let Some(generated) =
+        ensure_seller(&store, &user, password.as_deref()).map_err(|e| format!("{e:?}"))?
+    {
         println!("Akun penjual dibuat. Pengguna: {user}  Kata sandi: {generated}");
         println!("Simpan sekarang. Kata sandi tidak ditampilkan lagi.");
     }
     let config = Config {
-        tz_hours: var("JAJANKU_TZ_HOURS", "7").parse().map_err(|_| "JAJANKU_TZ_HOURS harus angka.".to_string())?,
+        tz_hours: var("JAJANKU_TZ_HOURS", "7")
+            .parse()
+            .map_err(|_| "JAJANKU_TZ_HOURS harus angka.".to_string())?,
         cookie_secure: var("JAJANKU_COOKIE_SECURE", "0") == "1",
-        static_dir: var("JAJANKU_STATIC", "static"),
+        static_dir: var("JAJANKU_STATIC", "web-dist"),
     };
     let addr = var("JAJANKU_ADDR", "127.0.0.1:8080");
-    let listener = tokio::net::TcpListener::bind(&addr).await.map_err(|e| format!("bind {addr}: {e}"))?;
+    let listener = tokio::net::TcpListener::bind(&addr)
+        .await
+        .map_err(|e| format!("bind {addr}: {e}"))?;
     println!("JajanKu jalan di http://{addr}");
     axum::serve(listener, app(AppState::new(store, config)))
         .with_graceful_shutdown(async {

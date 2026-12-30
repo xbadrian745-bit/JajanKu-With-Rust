@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/domain", "crates/server"]
+members = ["crates/domain", "crates/server", "crates/web"]
+default-members = ["crates/domain", "crates/server"]
 
 [workspace.package]
 edition = "2021"

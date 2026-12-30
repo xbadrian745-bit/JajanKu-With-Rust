@@ -30,7 +30,9 @@ impl Store {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         conn.execute_batch(SCHEMA)?;
-        let store = Self { conn: Mutex::new(conn) };
+        let store = Self {
+            conn: Mutex::new(conn),
+        };
         store.with(|c| {
             if kv_get(c, "seeded")?.is_none() {
                 replace_menus(c, &seed_menus())?;
@@ -46,7 +48,10 @@ impl Store {
         self.conn.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    pub fn with<T>(&self, f: impl FnOnce(&Connection) -> Result<T, ApiError>) -> Result<T, ApiError> {
+    pub fn with<T>(
+        &self,
+        f: impl FnOnce(&Connection) -> Result<T, ApiError>,
+    ) -> Result<T, ApiError> {
         f(&self.lock())
     }
 
@@ -61,7 +66,10 @@ impl Store {
 }
 
 pub fn kv_get(c: &Connection, key: &str) -> Result<Option<String>, ApiError> {
-    Ok(c.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| r.get(0)).optional()?)
+    Ok(
+        c.query_row("SELECT value FROM kv WHERE key = ?1", [key], |r| r.get(0))
+            .optional()?,
+    )
 }
 
 pub fn kv_set(c: &Connection, key: &str, value: &str) -> Result<(), ApiError> {
@@ -81,7 +89,9 @@ pub fn load_menus(c: &Connection) -> Result<Vec<Menu>, ApiError> {
 }
 
 pub fn load_menu(c: &Connection, id: &str) -> Result<Option<Menu>, ApiError> {
-    let body: Option<String> = c.query_row("SELECT body FROM menus WHERE id = ?1", [id], |r| r.get(0)).optional()?;
+    let body: Option<String> = c
+        .query_row("SELECT body FROM menus WHERE id = ?1", [id], |r| r.get(0))
+        .optional()?;
     Ok(body.map(|b| serde_json::from_str(&b)).transpose()?)
 }
 
@@ -102,7 +112,10 @@ pub fn delete_menu(c: &Connection, id: &str) -> Result<bool, ApiError> {
 pub fn replace_menus(c: &Connection, menus: &[Menu]) -> Result<(), ApiError> {
     c.execute("DELETE FROM menus", [])?;
     for (pos, menu) in menus.iter().enumerate() {
-        c.execute("INSERT INTO menus(id, pos, body) VALUES(?1, ?2, ?3)", params![menu.id, pos as i64, serde_json::to_string(menu)?])?;
+        c.execute(
+            "INSERT INTO menus(id, pos, body) VALUES(?1, ?2, ?3)",
+            params![menu.id, pos as i64, serde_json::to_string(menu)?],
+        )?;
     }
     Ok(())
 }
@@ -121,13 +134,22 @@ pub fn insert_order(c: &Connection, seq: u64, order: &Order, token: &str) -> Res
 
 /// Pesanan beserta token pembelinya.
 pub fn load_order(c: &Connection, id: &str) -> Result<Option<(Order, String)>, ApiError> {
-    let row: Option<(String, String)> =
-        c.query_row("SELECT body, buyer_token FROM orders WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;
-    row.map(|(body, token)| Ok((serde_json::from_str(&body)?, token))).transpose()
+    let row: Option<(String, String)> = c
+        .query_row(
+            "SELECT body, buyer_token FROM orders WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    row.map(|(body, token)| Ok((serde_json::from_str(&body)?, token)))
+        .transpose()
 }
 
 pub fn update_order(c: &Connection, order: &Order) -> Result<(), ApiError> {
-    c.execute("UPDATE orders SET body = ?2 WHERE id = ?1", params![order.id, serde_json::to_string(order)?])?;
+    c.execute(
+        "UPDATE orders SET body = ?2 WHERE id = ?1",
+        params![order.id, serde_json::to_string(order)?],
+    )?;
     Ok(())
 }
 
@@ -136,7 +158,8 @@ pub fn list_orders(c: &Connection, token: Option<&str>) -> Result<Vec<Order>, Ap
     let mut out = vec![];
     match token {
         Some(t) => {
-            let mut stmt = c.prepare("SELECT body FROM orders WHERE buyer_token = ?1 ORDER BY seq DESC")?;
+            let mut stmt =
+                c.prepare("SELECT body FROM orders WHERE buyer_token = ?1 ORDER BY seq DESC")?;
             for body in stmt.query_map([t], |r| r.get::<_, String>(0))? {
                 out.push(serde_json::from_str(&body?)?);
             }

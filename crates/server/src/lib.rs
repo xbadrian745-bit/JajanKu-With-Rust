@@ -48,13 +48,21 @@ pub type Shared = Arc<AppState>;
 
 impl AppState {
     pub fn new(store: Store, config: Config) -> Shared {
-        Arc::new(Self { store, config, fails: Mutex::new(VecDeque::new()) })
+        Arc::new(Self {
+            store,
+            config,
+            fails: Mutex::new(VecDeque::new()),
+        })
     }
 
     fn stamp(&self) -> Stamp {
-        let offset = FixedOffset::east_opt(self.config.tz_hours * 3600).unwrap_or_else(|| Utc.fix());
+        let offset =
+            FixedOffset::east_opt(self.config.tz_hours * 3600).unwrap_or_else(|| Utc.fix());
         let now = Utc::now().with_timezone(&offset);
-        Stamp { time: now.format("%H.%M").to_string(), date_key: now.format("%Y-%m-%d").to_string() }
+        Stamp {
+            time: now.format("%H.%M").to_string(),
+            date_key: now.format("%Y-%m-%d").to_string(),
+        }
     }
 }
 
@@ -77,12 +85,17 @@ fn base36(mut n: u128) -> String {
 fn new_id(prefix: &str) -> String {
     let ms = Utc::now().timestamp_millis().max(0) as u128;
     let mut rng = rand::thread_rng();
-    let tail: String = (0..4).map(|_| base36(u128::from(rng.gen_range(0u8..36)))).collect();
+    let tail: String = (0..4)
+        .map(|_| base36(u128::from(rng.gen_range(0u8..36))))
+        .collect();
     format!("{prefix}-{}{tail}", base36(ms))
 }
 
 fn sha256_hex(input: &str) -> String {
-    Sha256::digest(input.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+    Sha256::digest(input.as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 fn now_secs() -> i64 {
@@ -98,10 +111,16 @@ fn cookie_value(headers: &HeaderMap, name: &str) -> Option<String> {
 }
 
 fn is_seller(state: &AppState, headers: &HeaderMap) -> Result<bool, ApiError> {
-    let Some(token) = cookie_value(headers, SESSION_COOKIE) else { return Ok(false) };
+    let Some(token) = cookie_value(headers, SESSION_COOKIE) else {
+        return Ok(false);
+    };
     let hash = sha256_hex(&token);
     state.store.with(|c| {
-        let expires: Option<i64> = rusqlite::OptionalExtension::optional(c.query_row("SELECT expires FROM sessions WHERE hash = ?1", [&hash], |r| r.get(0)))?;
+        let expires: Option<i64> = rusqlite::OptionalExtension::optional(c.query_row(
+            "SELECT expires FROM sessions WHERE hash = ?1",
+            [&hash],
+            |r| r.get(0),
+        ))?;
         Ok(expires.is_some_and(|e| e > now_secs()))
     })
 }
@@ -117,7 +136,8 @@ fn require_seller(state: &AppState, headers: &HeaderMap) -> Result<(), ApiError>
 /// Token pembeli dibuat browser. Hanya huruf, angka, dan strip, 16 sampai 64 karakter.
 fn buyer_token(headers: &HeaderMap) -> Option<String> {
     let t = headers.get("x-buyer-token")?.to_str().ok()?;
-    let ok = (16..=64).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    let ok =
+        (16..=64).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
     ok.then(|| t.to_string())
 }
 
@@ -129,7 +149,10 @@ fn require_buyer(headers: &HeaderMap) -> Result<String, ApiError> {
 fn public_order(order: &Order) -> Result<Value, ApiError> {
     let mut v = serde_json::to_value(order)?;
     if let Some(map) = v.as_object_mut() {
-        map.insert("hasProof".into(), Value::Bool(!order.payment_proof.is_empty()));
+        map.insert(
+            "hasProof".into(),
+            Value::Bool(!order.payment_proof.is_empty()),
+        );
         map.insert("paymentProof".into(), Value::String(String::new()));
     }
     Ok(v)
@@ -169,7 +192,10 @@ pub fn app(state: Shared) -> Router {
         .route("/qris", put(put_qris).delete(delete_qris))
         .route("/reset", post(reset))
         .layer(DefaultBodyLimit::max(BODY_LIMIT))
-        .layer(SetResponseHeaderLayer::overriding(header::CACHE_CONTROL, HeaderValue::from_static("no-store")));
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-store"),
+        ));
 
     let static_dir = state.config.static_dir.clone();
     let headers = [
@@ -177,9 +203,15 @@ pub fn app(state: Shared) -> Router {
         (header::X_FRAME_OPTIONS, "DENY"),
         (header::REFERRER_POLICY, "same-origin"),
     ];
-    let mut router = Router::new().nest("/api", api).fallback_service(ServeDir::new(static_dir)).with_state(state);
+    let mut router = Router::new()
+        .nest("/api", api)
+        .fallback_service(ServeDir::new(static_dir))
+        .with_state(state);
     for (name, value) in headers {
-        router = router.layer(SetResponseHeaderLayer::overriding(name, HeaderValue::from_static(value)));
+        router = router.layer(SetResponseHeaderLayer::overriding(
+            name,
+            HeaderValue::from_static(value),
+        ));
     }
     router
 }
@@ -200,8 +232,13 @@ async fn get_state(State(s): State<Shared>, headers: HeaderMap) -> Result<Json<V
         };
         Ok((db::load_menus(c)?, orders, db::kv_get(c, "qris")?))
     })?;
-    let orders = orders.iter().map(public_order).collect::<Result<Vec<_>, _>>()?;
-    Ok(Json(json!({ "menus": menus, "orders": orders, "qris": qris, "sellerAuthed": seller })))
+    let orders = orders
+        .iter()
+        .map(public_order)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Json(
+        json!({ "menus": menus, "orders": orders, "qris": qris, "sellerAuthed": seller }),
+    ))
 }
 
 #[derive(Deserialize)]
@@ -210,7 +247,10 @@ struct LoginBody {
     password: String,
 }
 
-async fn login(State(s): State<Shared>, ApiJson(body): ApiJson<LoginBody>) -> Result<Response, ApiError> {
+async fn login(
+    State(s): State<Shared>,
+    ApiJson(body): ApiJson<LoginBody>,
+) -> Result<Response, ApiError> {
     {
         let mut fails = s.fails.lock().unwrap_or_else(|e| e.into_inner());
         while fails.front().is_some_and(|t| t.elapsed() > FAIL_WINDOW) {
@@ -220,14 +260,21 @@ async fn login(State(s): State<Shared>, ApiJson(body): ApiJson<LoginBody>) -> Re
             return Err(ApiError::TooManyAttempts);
         }
     }
-    let creds = s.store.with(|c| Ok((db::kv_get(c, "seller_user")?, db::kv_get(c, "seller_hash")?)))?;
-    let (Some(user), Some(hash)) = creds else { return Err(ApiError::Unauthorized) };
+    let creds = s
+        .store
+        .with(|c| Ok((db::kv_get(c, "seller_user")?, db::kv_get(c, "seller_hash")?)))?;
+    let (Some(user), Some(hash)) = creds else {
+        return Err(ApiError::Unauthorized);
+    };
     let password = body.password.clone();
     let password_ok = tokio::task::spawn_blocking(move || auth::verify(&hash, &password))
         .await
         .map_err(|e| ApiError::Internal(format!("join: {e}")))?;
     if !(password_ok && body.user.trim().eq_ignore_ascii_case(&user)) {
-        s.fails.lock().unwrap_or_else(|e| e.into_inner()).push_back(Instant::now());
+        s.fails
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push_back(Instant::now());
         return Err(ApiError::Unauthorized);
     }
 
@@ -236,10 +283,17 @@ async fn login(State(s): State<Shared>, ApiJson(body): ApiJson<LoginBody>) -> Re
     let token: String = raw.iter().map(|b| format!("{b:02x}")).collect();
     s.store.with(|c| {
         c.execute("DELETE FROM sessions WHERE expires < ?1", [now_secs()])?;
-        c.execute("INSERT INTO sessions(hash, expires) VALUES(?1, ?2)", rusqlite::params![sha256_hex(&token), now_secs() + SESSION_SECS])?;
+        c.execute(
+            "INSERT INTO sessions(hash, expires) VALUES(?1, ?2)",
+            rusqlite::params![sha256_hex(&token), now_secs() + SESSION_SECS],
+        )?;
         Ok(())
     })?;
-    let secure = if s.config.cookie_secure { "; Secure" } else { "" };
+    let secure = if s.config.cookie_secure {
+        "; Secure"
+    } else {
+        ""
+    };
     let cookie = format!("{SESSION_COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={SESSION_SECS}{secure}");
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({ "ok": true }))).into_response())
 }
@@ -255,13 +309,20 @@ async fn logout(State(s): State<Shared>, headers: HeaderMap) -> Result<Response,
     Ok(([(header::SET_COOKIE, cookie)], StatusCode::NO_CONTENT).into_response())
 }
 
-async fn get_report(State(s): State<Shared>, headers: HeaderMap) -> Result<Json<domain::Report>, ApiError> {
+async fn get_report(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+) -> Result<Json<domain::Report>, ApiError> {
     require_seller(&s, &headers)?;
     let orders = s.store.with(|c| db::list_orders(c, None))?;
     Ok(Json(domain::report(&orders, &s.stamp().date_key)))
 }
 
-async fn create_order(State(s): State<Shared>, headers: HeaderMap, ApiJson(req): ApiJson<NewOrder>) -> Result<(StatusCode, Json<Value>), ApiError> {
+async fn create_order(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    ApiJson(req): ApiJson<NewOrder>,
+) -> Result<(StatusCode, Json<Value>), ApiError> {
     let token = require_buyer(&headers)?;
     let stamp = s.stamp();
     let order = s.store.tx(|c| {
@@ -283,7 +344,12 @@ fn order_or_404(c: &rusqlite::Connection, id: &str) -> Result<(Order, String), A
     db::load_order(c, id)?.ok_or_else(|| ApiError::NotFound("Pesanan tidak ditemukan.".into()))
 }
 
-async fn set_status(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>, ApiJson(body): ApiJson<StatusBody>) -> Result<Json<Value>, ApiError> {
+async fn set_status(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    ApiJson(body): ApiJson<StatusBody>,
+) -> Result<Json<Value>, ApiError> {
     require_seller(&s, &headers)?;
     let order = s.store.tx(|c| {
         let (mut order, _) = order_or_404(c, &id)?;
@@ -294,7 +360,11 @@ async fn set_status(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<
     Ok(Json(public_order(&order)?))
 }
 
-async fn cancel_order(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
+async fn cancel_order(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
     let token = require_buyer(&headers)?;
     let order = s.store.tx(|c| {
         let (mut order, owner) = order_or_404(c, &id)?;
@@ -308,7 +378,11 @@ async fn cancel_order(State(s): State<Shared>, headers: HeaderMap, Path(id): Pat
     Ok(Json(public_order(&order)?))
 }
 
-async fn refund_done(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
+async fn refund_done(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
     require_seller(&s, &headers)?;
     let order = s.store.tx(|c| {
         let (mut order, _) = order_or_404(c, &id)?;
@@ -319,7 +393,11 @@ async fn refund_done(State(s): State<Shared>, headers: HeaderMap, Path(id): Path
     Ok(Json(public_order(&order)?))
 }
 
-async fn get_proof(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> Result<Json<Value>, ApiError> {
+async fn get_proof(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, ApiError> {
     let seller = is_seller(&s, &headers)?;
     let token = buyer_token(&headers);
     let proof = s.store.with(|c| {
@@ -356,29 +434,64 @@ async fn add_review(
             return Err(ApiError::NotFound("Pesanan tidak ditemukan.".into()));
         }
         let mut menus = db::load_menus(c)?;
-        domain::add_review(&mut menus, &mut order, index, body.rating, &body.comment, new_id("rev"), &date_key)?;
-        let menu_id = order.items.get(index).map(|i| i.menu_id.clone()).unwrap_or_default();
-        let menu = menus.into_iter().find(|m| m.id == menu_id).ok_or_else(|| DomainError::NotFound("Menu tidak ditemukan.".into()))?;
+        domain::add_review(
+            &mut menus,
+            &mut order,
+            index,
+            body.rating,
+            &body.comment,
+            new_id("rev"),
+            &date_key,
+        )?;
+        let menu_id = order
+            .items
+            .get(index)
+            .map(|i| i.menu_id.clone())
+            .unwrap_or_default();
+        let menu = menus
+            .into_iter()
+            .find(|m| m.id == menu_id)
+            .ok_or_else(|| DomainError::NotFound("Menu tidak ditemukan.".into()))?;
         db::save_menu(c, &menu)?;
         db::update_order(c, &order)?;
         Ok((order, menu))
     })?;
-    Ok(Json(json!({ "order": public_order(&order)?, "menu": menu })))
+    Ok(Json(
+        json!({ "order": public_order(&order)?, "menu": menu }),
+    ))
 }
 
-async fn create_menu(State(s): State<Shared>, headers: HeaderMap, ApiJson(input): ApiJson<MenuInput>) -> Result<(StatusCode, Json<Menu>), ApiError> {
+async fn create_menu(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    ApiJson(input): ApiJson<MenuInput>,
+) -> Result<(StatusCode, Json<Menu>), ApiError> {
     require_seller(&s, &headers)?;
     let v = domain::validate_menu(&input)?;
-    let menu = Menu { id: new_id("menu"), name: v.name, category: v.category, price: v.price, image: v.image, in_stock: v.in_stock, reviews: vec![] };
+    let menu = Menu {
+        id: new_id("menu"),
+        name: v.name,
+        category: v.category,
+        price: v.price,
+        image: v.image,
+        in_stock: v.in_stock,
+        reviews: vec![],
+    };
     s.store.with(|c| db::save_menu(c, &menu))?;
     Ok((StatusCode::CREATED, Json(menu)))
 }
 
-async fn update_menu(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>, ApiJson(input): ApiJson<MenuInput>) -> Result<Json<Menu>, ApiError> {
+async fn update_menu(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    ApiJson(input): ApiJson<MenuInput>,
+) -> Result<Json<Menu>, ApiError> {
     require_seller(&s, &headers)?;
     let v = domain::validate_menu(&input)?;
     let menu = s.store.tx(|c| {
-        let mut menu = db::load_menu(c, &id)?.ok_or_else(|| ApiError::NotFound("Menu tidak ditemukan.".into()))?;
+        let mut menu = db::load_menu(c, &id)?
+            .ok_or_else(|| ApiError::NotFound("Menu tidak ditemukan.".into()))?;
         menu.name = v.name;
         menu.category = v.category;
         menu.price = v.price;
@@ -396,10 +509,16 @@ struct StockBody {
     in_stock: bool,
 }
 
-async fn set_stock(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>, ApiJson(body): ApiJson<StockBody>) -> Result<Json<Menu>, ApiError> {
+async fn set_stock(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    ApiJson(body): ApiJson<StockBody>,
+) -> Result<Json<Menu>, ApiError> {
     require_seller(&s, &headers)?;
     let menu = s.store.tx(|c| {
-        let mut menu = db::load_menu(c, &id)?.ok_or_else(|| ApiError::NotFound("Menu tidak ditemukan.".into()))?;
+        let mut menu = db::load_menu(c, &id)?
+            .ok_or_else(|| ApiError::NotFound("Menu tidak ditemukan.".into()))?;
         menu.in_stock = body.in_stock;
         db::save_menu(c, &menu)?;
         Ok(menu)
@@ -407,7 +526,11 @@ async fn set_stock(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<S
     Ok(Json(menu))
 }
 
-async fn delete_menu(State(s): State<Shared>, headers: HeaderMap, Path(id): Path<String>) -> Result<StatusCode, ApiError> {
+async fn delete_menu(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<StatusCode, ApiError> {
     require_seller(&s, &headers)?;
     if s.store.with(|c| db::delete_menu(c, &id))? {
         Ok(StatusCode::NO_CONTENT)
@@ -421,7 +544,11 @@ struct QrisBody {
     image: String,
 }
 
-async fn put_qris(State(s): State<Shared>, headers: HeaderMap, ApiJson(body): ApiJson<QrisBody>) -> Result<Json<Value>, ApiError> {
+async fn put_qris(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    ApiJson(body): ApiJson<QrisBody>,
+) -> Result<Json<Value>, ApiError> {
     require_seller(&s, &headers)?;
     let image = domain::safe_image_url(&body.image)
         .filter(|u| u.to_ascii_lowercase().starts_with("data:image/"))
@@ -449,21 +576,34 @@ async fn reset(State(s): State<Shared>, headers: HeaderMap) -> Result<StatusCode
 // ===== Kata sandi penjual =====
 
 pub mod auth {
-    use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+    use argon2::password_hash::{
+        rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString,
+    };
     use argon2::Argon2;
 
     pub fn hash(password: &str) -> Result<String, String> {
         let salt = SaltString::generate(&mut OsRng);
-        Argon2::default().hash_password(password.as_bytes(), &salt).map(|h| h.to_string()).map_err(|e| e.to_string())
+        Argon2::default()
+            .hash_password(password.as_bytes(), &salt)
+            .map(|h| h.to_string())
+            .map_err(|e| e.to_string())
     }
 
     pub fn verify(stored: &str, password: &str) -> bool {
-        PasswordHash::new(stored).is_ok_and(|parsed| Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok())
+        PasswordHash::new(stored).is_ok_and(|parsed| {
+            Argon2::default()
+                .verify_password(password.as_bytes(), &parsed)
+                .is_ok()
+        })
     }
 }
 
 /// Menyimpan akun penjual. Mengembalikan kata sandi yang dibuat otomatis bila belum ada.
-pub fn ensure_seller(store: &Store, user: &str, password: Option<&str>) -> Result<Option<String>, ApiError> {
+pub fn ensure_seller(
+    store: &Store,
+    user: &str,
+    password: Option<&str>,
+) -> Result<Option<String>, ApiError> {
     let existing = store.with(|c| db::kv_get(c, "seller_hash"))?;
     let (plain, generated) = match (password, existing) {
         (Some(p), _) => (p.to_string(), None),
@@ -471,7 +611,9 @@ pub fn ensure_seller(store: &Store, user: &str, password: Option<&str>) -> Resul
         (None, None) => {
             let mut rng = rand::thread_rng();
             const ALPHA: &[u8] = b"abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-            let p: String = (0..16).map(|_| char::from(ALPHA[rng.gen_range(0..ALPHA.len())])).collect();
+            let p: String = (0..16)
+                .map(|_| char::from(ALPHA[rng.gen_range(0..ALPHA.len())]))
+                .collect();
             (p.clone(), Some(p))
         }
     };
