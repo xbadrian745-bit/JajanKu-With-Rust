@@ -1,0 +1,215 @@
+{
+ "scenarios": [
+  {
+   "cart": [
+    {
+     "menuId": "menu-1",
+     "name": "Nasi Goreng Spesial",
+     "price": 15000,
+     "qty": 2,
+     "note": " pedas "
+    },
+    {
+     "menuId": "menu-5",
+     "name": "Es Teh Manis",
+     "price": 4000,
+     "qty": 1,
+     "note": ""
+    }
+   ],
+   "buyerName": "  Siti  ",
+   "pickupTime": "Jam Istirahat 2 (12:00)",
+   "paymentMethod": "Tunai"
+  },
+  {
+   "cart": [
+    {
+     "menuId": "menu-3",
+     "name": "Mie Ayam Bakso",
+     "price": 14000,
+     "qty": 1,
+     "note": ""
+    }
+   ],
+   "buyerName": "Budi",
+   "pickupTime": "Ambil Sekarang",
+   "paymentMethod": "QRIS"
+  },
+  {
+   "cart": [
+    {
+     "menuId": "menu-5",
+     "name": "Es Teh Manis",
+     "price": 4000,
+     "qty": 3,
+     "note": "tanpa gula"
+    }
+   ],
+   "buyerName": "Ani",
+   "pickupTime": "Jam Istirahat 1 (09:30)",
+   "paymentMethod": "QRIS"
+  }
+ ],
+ "orders": [
+  {
+   "id": "CGO-3",
+   "buyerName": "Ani",
+   "pickupTime": "Jam Istirahat 1 (09:30)",
+   "paymentMethod": "QRIS",
+   "paymentStatus": "Menunggu Pengembalian Dana",
+   "paymentProof": "",
+   "status": "Dibatalkan",
+   "items": [
+    {
+     "menuId": "menu-5",
+     "name": "Es Teh Manis",
+     "price": 4000,
+     "qty": 3,
+     "note": "tanpa gula",
+     "reviewed": false
+    }
+   ],
+   "total": 12000,
+   "createdAt": "18.44",
+   "dateKey": "2026-12-30",
+   "cancelledBy": "Pembeli"
+  },
+  {
+   "id": "CGO-2",
+   "buyerName": "Budi",
+   "pickupTime": "Ambil Sekarang",
+   "paymentMethod": "QRIS",
+   "paymentStatus": "Dana Dikembalikan",
+   "paymentProof": "",
+   "status": "Dibatalkan",
+   "items": [
+    {
+     "menuId": "menu-3",
+     "name": "Mie Ayam Bakso",
+     "price": 14000,
+     "qty": 1,
+     "note": "",
+     "reviewed": false
+    }
+   ],
+   "total": 14000,
+   "createdAt": "18.44",
+   "dateKey": "2026-12-30",
+   "cancelledBy": "Penjual"
+  },
+  {
+   "id": "CGO-1",
+   "buyerName": "Siti",
+   "pickupTime": "Jam Istirahat 2 (12:00)",
+   "paymentMethod": "Tunai",
+   "paymentStatus": "Lunas",
+   "paymentProof": "",
+   "status": "Selesai",
+   "items": [
+    {
+     "menuId": "menu-1",
+     "name": "Nasi Goreng Spesial",
+     "price": 15000,
+     "qty": 2,
+     "note": "pedas",
+     "reviewed": true
+    },
+    {
+     "menuId": "menu-5",
+     "name": "Es Teh Manis",
+     "price": 4000,
+     "qty": 1,
+     "note": "",
+     "reviewed": false
+    }
+   ],
+   "total": 34000,
+   "createdAt": "18.44",
+   "dateKey": "2026-12-30"
+  }
+ ],
+ "menus": [
+  {
+   "id": "menu-1",
+   "name": "Nasi Goreng Spesial",
+   "category": "Makanan Berat",
+   "price": 15000,
+   "image": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": [
+    {
+     "id": "rev-mya2hkbbd26a",
+     "author": "Siti",
+     "rating": 4,
+     "comment": "mantap",
+     "date": "30 Des 2026"
+    }
+   ]
+  },
+  {
+   "id": "menu-2",
+   "name": "Ayam Geprek Sambal Matah",
+   "category": "Makanan Berat",
+   "price": 16000,
+   "image": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-3",
+   "name": "Mie Ayam Bakso",
+   "category": "Makanan Berat",
+   "price": 14000,
+   "image": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-4",
+   "name": "Soto Ayam Lamongan",
+   "category": "Makanan Berat",
+   "price": 13000,
+   "image": "https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-5",
+   "name": "Es Teh Manis",
+   "category": "Minuman",
+   "price": 4000,
+   "image": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-6",
+   "name": "Jus Alpukat Cokelat",
+   "category": "Minuman",
+   "price": 10000,
+   "image": "https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-7",
+   "name": "Risol Mayo",
+   "category": "Cemilan",
+   "price": 3500,
+   "image": "https://images.unsplash.com/photo-1601050690597-df0568f70950?auto=format&fit=crop&w=600&q=80",
+   "inStock": true,
+   "reviews": []
+  },
+  {
+   "id": "menu-8",
+   "name": "Tahu Crispy Balado",
+   "category": "Cemilan",
+   "price": 6000,
+   "image": "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80",
+   "inStock": false,
+   "reviews": []
+  }
+ ],
+ "stats": "Sudah dibayar hari ini\n\nRp 34.000\n\n1 pesanan\n\nBelum dibayar\n\nRp 0\n\n0 pesanan tunai\n\nSedang diproses\n\n0 pesanan\n\n0 menunggu konfirmasi\n\nMenu terlaris hari ini\n\nNasi Goreng Spesial\n\n2 porsi dipesan",
+ "seq": "4"
+}
